@@ -1,0 +1,298 @@
+/* HiFi-WP Chat SSO — floating widget styles (v3.0.1)
+ * Scoped to #hifi-floating-root so it never bleeds into the host theme.
+ * Uses a single --hifi-accent custom property set inline by the JS launcher.
+ */
+
+#hifi-floating-root {
+	--hifi-accent: #0073aa;
+	--hifi-accent-dark: color-mix(in srgb, var(--hifi-accent) 80%, #000);
+	--hifi-bg: #ffffff;
+	--hifi-text: #1f2937;
+	--hifi-muted: #6b7280;
+	--hifi-border: #e5e7eb;
+	--hifi-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+
+	position: fixed;
+	inset: auto;
+	bottom: 20px;
+	right:  20px;
+	z-index: 2147483000; /* under cookie banners (2147483647) but above almost everything else */
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.4;
+	color: var(--hifi-text);
+}
+
+#hifi-floating-root[data-position="bottom-left"] {
+	right: auto;
+	left: 20px;
+}
+
+#hifi-floating-root *,
+#hifi-floating-root *::before,
+#hifi-floating-root *::after {
+	box-sizing: border-box;
+}
+
+/* ── Bubble launcher ──────────────────────────────────────────────────────── */
+
+.hifi-floating-bubble {
+	all: unset;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 56px;
+	height: 56px;
+	border-radius: 999px;
+	background: var(--hifi-accent);
+	color: #fff;
+	cursor: pointer;
+	box-shadow: var(--hifi-shadow);
+	transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+	position: relative;
+}
+
+.hifi-floating-bubble:hover {
+	transform: translateY(-1px);
+	background: var(--hifi-accent-dark);
+}
+
+.hifi-floating-bubble:focus-visible {
+	outline: 3px solid var(--hifi-accent);
+	outline-offset: 3px;
+}
+
+.hifi-floating-bubble.is-active svg {
+	display: none;
+}
+
+.hifi-floating-bubble.is-active::before {
+	content: "";
+	width: 14px;
+	height: 14px;
+	border-bottom: 2px solid #fff;
+	border-right:  2px solid #fff;
+	transform: rotate(45deg);
+	margin-top: -6px;
+}
+
+.hifi-floating-bubble.is-loading::after {
+	content: "";
+	position: absolute;
+	inset: 6px;
+	border-radius: 999px;
+	border: 2px solid rgba(255, 255, 255, 0.4);
+	border-top-color: #fff;
+	animation: hifi-spin 0.8s linear infinite;
+}
+
+@keyframes hifi-spin {
+	to { transform: rotate(360deg); }
+}
+
+.hifi-floating-dot {
+	position: absolute;
+	top:   8px;
+	right: 8px;
+	width:  10px;
+	height: 10px;
+	border-radius: 999px;
+	background: #ef4444;
+	box-shadow: 0 0 0 2px #fff;
+}
+
+/* ── Greeting bubble ──────────────────────────────────────────────────────── */
+
+.hifi-floating-greeting {
+	position: absolute;
+	bottom: 70px;
+	right: 0;
+	max-width: 260px;
+	background: var(--hifi-bg);
+	color: var(--hifi-text);
+	border-radius: 12px;
+	padding: 10px 30px 10px 14px;
+	box-shadow: var(--hifi-shadow);
+	border: 1px solid var(--hifi-border);
+	cursor: pointer;
+	opacity: 0;
+	transform: translateY(6px);
+	transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+#hifi-floating-root[data-position="bottom-left"] .hifi-floating-greeting {
+	right: auto;
+	left: 0;
+}
+
+.hifi-floating-greeting.is-visible {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+.hifi-floating-greeting-text {
+	display: block;
+}
+
+.hifi-floating-greeting-close {
+	all: unset;
+	position: absolute;
+	top: 4px;
+	right: 6px;
+	width: 20px;
+	height: 20px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 16px;
+	line-height: 1;
+	color: var(--hifi-muted);
+	cursor: pointer;
+	border-radius: 4px;
+}
+
+.hifi-floating-greeting-close:hover {
+	background: rgba(0, 0, 0, 0.05);
+	color: var(--hifi-text);
+}
+
+/* ── Chat panel ───────────────────────────────────────────────────────────── */
+
+.hifi-floating-panel {
+	position: fixed;
+	bottom: 90px;
+	right: 20px;
+	width: 380px;
+	height: min(620px, calc(100vh - 120px));
+	background: var(--hifi-bg);
+	border-radius: 16px;
+	box-shadow: var(--hifi-shadow);
+	border: 1px solid var(--hifi-border);
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	opacity: 0;
+	transform: translateY(12px) scale(0.98);
+	transform-origin: bottom right;
+	transition: opacity 0.2s ease, transform 0.2s ease, width 0.15s ease, height 0.15s ease;
+	pointer-events: none;
+}
+
+#hifi-floating-root[data-position="bottom-left"] .hifi-floating-panel {
+	right: auto;
+	left: 20px;
+	transform-origin: bottom left;
+}
+
+.hifi-floating-panel.is-open {
+	opacity: 1;
+	transform: translateY(0) scale(1);
+	pointer-events: auto;
+}
+
+.hifi-floating-panel-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 12px 14px;
+	background: var(--hifi-accent);
+	color: #fff;
+	flex-shrink: 0;
+}
+
+.hifi-floating-panel-title {
+	font-weight: 600;
+	font-size: 15px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.hifi-floating-panel-close {
+	all: unset;
+	cursor: pointer;
+	width: 26px;
+	height: 26px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 22px;
+	line-height: 1;
+	border-radius: 6px;
+	color: rgba(255, 255, 255, 0.95);
+	transition: background 0.15s ease;
+}
+
+.hifi-floating-panel-close:hover {
+	background: rgba(255, 255, 255, 0.18);
+}
+
+.hifi-floating-panel-body {
+	flex: 1;
+	display: flex;
+	min-height: 0;
+}
+
+.hifi-floating-iframe {
+	flex: 1;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	background: var(--hifi-bg);
+}
+
+/* ── Error state ──────────────────────────────────────────────────────────── */
+
+.hifi-floating-error {
+	padding: 24px 20px;
+	text-align: center;
+}
+
+.hifi-floating-error p {
+	margin: 0 0 14px;
+	color: var(--hifi-text);
+}
+
+.hifi-floating-retry {
+	all: unset;
+	display: inline-block;
+	padding: 8px 16px;
+	background: var(--hifi-accent);
+	color: #fff;
+	border-radius: 6px;
+	cursor: pointer;
+	font-weight: 500;
+	transition: background 0.15s ease;
+}
+
+.hifi-floating-retry:hover {
+	background: var(--hifi-accent-dark);
+}
+
+/* ── Mobile: panel goes fullscreen ───────────────────────────────────────── */
+
+@media (max-width: 480px) {
+	#hifi-floating-root {
+		bottom: 14px;
+		right:  14px;
+	}
+
+	#hifi-floating-root[data-position="bottom-left"] {
+		left: 14px;
+	}
+
+	.hifi-floating-panel {
+		inset: 0 !important;
+		width: 100vw;
+		width: 100dvw;
+		/* dvh follows the visible viewport, so the chat input stays reachable
+		   when the on-screen keyboard opens (100vh leaves it hidden below). */
+		height: 100vh;
+		height: 100dvh;
+		max-height: 100vh;
+		max-height: 100dvh;
+		border-radius: 0;
+		bottom: 0;
+		right: 0;
+	}
+}
