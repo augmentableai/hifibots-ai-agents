@@ -77,7 +77,12 @@
 				}
 
 				var mode = btn.dataset.mode || 'app';
+				// Nonce proves the caller loaded a real page here. Without it the
+				// server still answers, but on a much tighter per-IP budget.
 				var body = 'action=hifibots_sc2_get_token&mode=' + encodeURIComponent( mode );
+				if ( hifibotsSC2.nonce ) {
+					body += '&nonce=' + encodeURIComponent( hifibotsSC2.nonce );
+				}
 
 				setLoading( btn, true );
 

@@ -3,7 +3,7 @@
  * Plugin Name:       HiFiBots AI Agents
  * Plugin URI:        https://wp.hifibots.com/downloads
  * Description:       AI agents for your site - publish content, edit pages in place, and add a chatbot trained on your own content. Requires a HiFiBots account at wp.hifibots.com.
- * Version:           3.0.5
+ * Version:           3.0.17
  * Requires at least: 6.2
  * Tested up to:      7.0
  * Requires PHP:      7.4
@@ -37,7 +37,7 @@ if ( ! defined( 'WPINC' ) ) {
     die;
 }
 
-define( 'HIFIBOTS_V3_VERSION', '3.0.5' );
+define( 'HIFIBOTS_V3_VERSION', '3.0.17' );
 define( 'HIFIBOTS_V3_OPTION_KEY', 'hifibots_v3_options' );
 define( 'HIFIBOTS_V3_ACCOUNT_ID', 'hifi-wp' );
 // Production defaults. Override in wp-config.php for local/dev testing, e.g.:
@@ -49,6 +49,10 @@ if ( ! defined( 'HIFIBOTS_V3_API_BASE' ) ) {
 if ( ! defined( 'HIFIBOTS_V3_APP_BASE' ) ) {
     define( 'HIFIBOTS_V3_APP_BASE', 'https://wp.hifibots.com' );
 }
+// Public agent catalog. Every settings tab points at the agent that actually
+// does the work behind it, so the plugin explains the fleet instead of leaving
+// the admin screen as a bare list of switches.
+define( 'HIFIBOTS_V3_AGENTS_URL', HIFIBOTS_V3_APP_BASE . '/wordpress-ai-agents' );
 define( 'HIFIBOTS_V3_PLUGIN_FILE', __FILE__ );
 define( 'HIFIBOTS_V3_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HIFIBOTS_V3_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -445,11 +449,13 @@ function hifibots_v3_admin_inline_css() {
         .hifibots-v3-brand { align-items: flex-end; background: #fff; border: 1px solid #dcdcde; border-left: 4px solid #1d4ed8; display: flex; justify-content: space-between; gap: 24px; margin: 20px 0 16px; max-width: 1120px; padding: 18px 20px; }
         .hifibots-v3-brand h1 { color: #111827; font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
         .hifibots-v3-brand p { color: #4b5563; font-size: 14px; margin: 0; max-width: 720px; }
+        .hifibots-v3-brand p.hifibots-v3-brand-links { font-size: 13px; margin-top: 8px; }
         .hifibots-v3-brand-byline { color: #1d4ed8; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
         .hifibots-v3-tabs { margin-top: 16px; }
         .hifibots-v3-tab-summary { background: #f8fafc; border: 1px solid #dcdcde; margin: 16px 0; max-width: 1120px; padding: 14px 18px; }
         .hifibots-v3-tab-summary h2 { color: #111827; font-size: 18px; line-height: 1.35; margin: 0 0 6px; }
         .hifibots-v3-tab-summary p { color: #4b5563; font-size: 14px; margin: 0; max-width: 900px; }
+        .hifibots-v3-tab-summary p.hifibots-v3-tab-links { font-size: 13px; margin-top: 8px; }
         .hifibots-v3-status { background: #fff; border: 1px solid #dcdcde; border-left: 4px solid #2271b1; margin: 16px 0; padding: 12px 16px; max-width: 900px; }
         .hifibots-v3-rag-events h2 { font-size: 16px; margin: 0 0 10px; }
         .hifibots-v3-rag-events dl { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 8px 16px; margin: 0 0 14px; }
@@ -494,15 +500,30 @@ add_action( 'admin_menu', 'hifibots_v3_add_admin_menu' );
 add_action( 'admin_enqueue_scripts', 'hifibots_v3_admin_enqueue_assets' );
 
 /**
- * Adds a "Settings" quick link next to Activate/Deactivate on the Plugins page,
- * taking the user straight to the HiFi-WP settings screen.
+ * Adds "Settings" and "Agents" quick links next to Activate/Deactivate on the
+ * Plugins page — one to configure, one to see what the fleet actually does.
  */
 function hifibots_v3_plugin_action_links( $links ) {
+    $agents_link   = '<a href="' . esc_url( HIFIBOTS_V3_AGENTS_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Agents', 'hifibots-ai-agents' ) . '</a>';
     $settings_link = '<a href="' . esc_url( admin_url( 'options-general.php?page=hifibots-ai-agents' ) ) . '">' . esc_html__( 'Settings', 'hifibots-ai-agents' ) . '</a>';
+    array_unshift( $links, $agents_link );
     array_unshift( $links, $settings_link );
     return $links;
 }
 add_filter( 'plugin_action_links_' . plugin_basename( HIFIBOTS_V3_PLUGIN_FILE ), 'hifibots_v3_plugin_action_links' );
+
+/**
+ * Adds documentation links to the plugin's row on the Plugins page.
+ */
+function hifibots_v3_plugin_row_meta( $links, $file ) {
+    if ( plugin_basename( HIFIBOTS_V3_PLUGIN_FILE ) !== $file ) {
+        return $links;
+    }
+    $links[] = '<a href="' . esc_url( HIFIBOTS_V3_APP_BASE . '/how-it-works' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'How it works', 'hifibots-ai-agents' ) . '</a>';
+    $links[] = '<a href="' . esc_url( HIFIBOTS_V3_AGENTS_URL . '/demos' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Agent demos', 'hifibots-ai-agents' ) . '</a>';
+    return $links;
+}
+add_filter( 'plugin_row_meta', 'hifibots_v3_plugin_row_meta', 10, 2 );
 add_action( 'plugins_loaded', 'hifibots_v3_load_textdomain' );
 
 function hifibots_v3_admin_notices() {
@@ -1153,22 +1174,40 @@ function hifibots_v3_render_tabs( $active ) {
 }
 
 function hifibots_v3_admin_tab_summaries() {
+    $agents = HIFIBOTS_V3_AGENTS_URL;
+
     return array(
         'connection' => array(
             'title' => __( 'Connect once, then let the backend enforce access.', 'hifibots-ai-agents' ),
-            'body'  => __( 'Use the HiFiBots API key to identify the user/account and the Site ID to identify this WordPress site in the backend.', 'hifibots-ai-agents' ),
+            'body'  => __( 'Use the HiFiBots API key to identify the user/account and the Site ID to identify this WordPress site in the backend. One connection unlocks the whole agent fleet — publishing, content structure, inline editing, the chatbot, SEO, and monetization.', 'hifibots-ai-agents' ),
+            'links' => array(
+                array( 'label' => __( 'Browse the agent catalog', 'hifibots-ai-agents' ), 'url' => $agents ),
+                array( 'label' => __( 'Watch the agents work', 'hifibots-ai-agents' ), 'url' => $agents . '/demos' ),
+            ),
         ),
         'publisher' => array(
             'title' => __( 'How new content types get created on your site.', 'hifibots-ai-agents' ),
-            'body'  => __( 'When the assistant needs a new content type (WordPress calls these "custom post types"), it builds one for you automatically. Just tell it which plugin you use to manage post types so it sets them up the right way.', 'hifibots-ai-agents' ),
+            'body'  => __( 'When the assistant needs a new content type (WordPress calls these "custom post types"), it builds one for you automatically. Just tell it which plugin you use to manage post types so it sets them up the right way. The CPT & ACF Creator agent does this from a plain-English description — no field-builder dashboard required.', 'hifibots-ai-agents' ),
+            'links' => array(
+                array( 'label' => __( 'CPT & ACF Creator agent', 'hifibots-ai-agents' ), 'url' => $agents . '/content-planning-and-structure/integrated_cpt_acf_creator' ),
+                array( 'label' => __( 'Quick Poster agent', 'hifibots-ai-agents' ), 'url' => $agents . '/content-creation-and-editing/quick_poster_agent' ),
+            ),
         ),
         'editor' => array(
             'title' => __( 'Riverstep inline editing.', 'hifibots-ai-agents' ),
-            'body'  => __( 'Enable the frontend editing layer for trusted logged-in roles while backend editor permissions remain enforced by HiFiBots.', 'hifibots-ai-agents' ),
+            'body'  => __( 'Enable the frontend editing layer for trusted logged-in roles while backend editor permissions remain enforced by HiFiBots. Select any block on a live page, say what to change, and the Inline Editor agent rewrites it in place without breaking your layout.', 'hifibots-ai-agents' ),
+            'links' => array(
+                array( 'label' => __( 'Inline Editor agent', 'hifibots-ai-agents' ), 'url' => $agents . '/content-creation-and-editing/riverstep_inline_editor' ),
+                array( 'label' => __( 'Brand Voice agent', 'hifibots-ai-agents' ), 'url' => $agents . '/content-planning-and-structure/brand_voice_agent' ),
+            ),
         ),
         'chat' => array(
             'title' => __( 'Onsite chatbot and AI agent.', 'hifibots-ai-agents' ),
-            'body'  => __( 'Enable either or both. The chatbot adds a bubble on your pages. The AI agent sends visitors to your hosted app via the [hifibots_chat] shortcode — set a destination path like /ai-assistant when the AI agent is on.', 'hifibots-ai-agents' ),
+            'body'  => __( 'Enable either or both. The chatbot adds a bubble on your pages. The AI agent sends visitors to your hosted app via the [hifibots_chat] shortcode — set a destination path like /ai-assistant when the AI agent is on. Answers come from your own indexed content, and conversations can hand off to a live human.', 'hifibots-ai-agents' ),
+            'links' => array(
+                array( 'label' => __( 'Chatbot & Live Assistant agent', 'hifibots-ai-agents' ), 'url' => $agents . '/rag-chatbots/wordpress_rag_chatbot' ),
+                array( 'label' => __( 'CTA, Affiliates & Monetization agent', 'hifibots-ai-agents' ), 'url' => $agents . '/content-monetization/cta_affiliates_and_monetization_agent' ),
+            ),
         ),
     );
 }
@@ -1177,7 +1216,26 @@ function hifibots_v3_render_admin_header() {
     echo '<div class="hifibots-v3-brand">';
     echo '<div>';
     echo '<h1>' . esc_html__( 'HiFiBots AI Agents', 'hifibots-ai-agents' ) . '</h1>';
-    echo '<p>' . esc_html__( 'Publish AI content, edit pages in place, and answer visitors with a chatbot trained on your own site.', 'hifibots-ai-agents' ) . '</p>';
+    echo '<p>' . esc_html__( 'A fleet of specialist agents for WordPress: publish content, build your content structure, edit pages in place, answer visitors from your own site, and route your affiliate links.', 'hifibots-ai-agents' ) . '</p>';
+    echo '<p class="hifibots-v3-brand-links">';
+    printf(
+        '<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
+        esc_url( HIFIBOTS_V3_AGENTS_URL ),
+        esc_html__( 'Meet the agents', 'hifibots-ai-agents' )
+    );
+    echo ' &middot; ';
+    printf(
+        '<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
+        esc_url( HIFIBOTS_V3_APP_BASE . '/how-it-works' ),
+        esc_html__( 'How it works', 'hifibots-ai-agents' )
+    );
+    echo ' &middot; ';
+    printf(
+        '<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
+        esc_url( HIFIBOTS_V3_APP_BASE . '/pricing-plans' ),
+        esc_html__( 'Plans', 'hifibots-ai-agents' )
+    );
+    echo '</p>';
     echo '</div>';
     echo '<div class="hifibots-v3-brand-byline">' . esc_html__( 'Augmentable LLC', 'hifibots-ai-agents' ) . '</div>';
     echo '</div>';
@@ -1191,6 +1249,22 @@ function hifibots_v3_render_tab_summary( $tab ) {
     echo '<div class="hifibots-v3-tab-summary">';
     echo '<h2>' . esc_html( $summaries[ $tab ]['title'] ) . '</h2>';
     echo '<p>' . esc_html( $summaries[ $tab ]['body'] ) . '</p>';
+    if ( ! empty( $summaries[ $tab ]['links'] ) ) {
+        echo '<p class="hifibots-v3-tab-links">';
+        $first = true;
+        foreach ( $summaries[ $tab ]['links'] as $link ) {
+            if ( ! $first ) {
+                echo ' &middot; ';
+            }
+            $first = false;
+            printf(
+                '<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
+                esc_url( $link['url'] ),
+                esc_html( $link['label'] )
+            );
+        }
+        echo '</p>';
+    }
     echo '</div>';
 }
 
@@ -1592,3 +1666,9 @@ if ( ! HIFIBOTS_V3_CHAT_CONFLICT_ACTIVE ) {
 // is never gated by the conflict guards above.
 require_once HIFIBOTS_V3_PLUGIN_DIR . 'includes/module-analytics.php';
 require_once HIFIBOTS_V3_PLUGIN_DIR . 'includes/module-cta-forms.php';
+
+// Knowledge-base rendering (tree / breadcrumbs / child index shortcodes).
+// Loaded unconditionally alongside the other front-end modules: it registers
+// shortcodes only, touches no options, and renders nothing unless a shortcode
+// is actually present on the page.
+require_once HIFIBOTS_V3_PLUGIN_DIR . 'includes/module-kb.php';

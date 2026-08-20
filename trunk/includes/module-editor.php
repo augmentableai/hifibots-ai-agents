@@ -1345,6 +1345,12 @@ function hifibots_ed_register_routes() {
                 'required' => false,
                 'sanitize_callback' => 'sanitize_textarea_field',
             ),
+            'hierarchical' => array(
+                'required' => false,
+                'type' => 'boolean',
+                'default' => false,
+                'sanitize_callback' => 'rest_sanitize_boolean',
+            ),
         )
     ) );
 
@@ -1601,6 +1607,13 @@ function hifibots_ed_create_cpt( $request ) {
     $label = $request->get_param( 'label' );
     $singular_label = $request->get_param( 'singular_label' ) ?: $label;
     $description = $request->get_param( 'description' ) ?: '';
+    // Hierarchical post types support post_parent, which is what lets a nested
+    // knowledge base keep its tree when it is mirrored in (parent/child posts,
+    // the same model documentation plugins use). WordPress SILENTLY IGNORES the
+    // `parent` field on a flat post type, so without this a nested source
+    // collapses into a flat list of siblings and every step still reports
+    // success. Defaults to false so existing callers are unaffected.
+    $hierarchical = (bool) $request->get_param( 'hierarchical' );
 
     if ( post_type_exists( $cpt_slug ) ) {
         return new WP_Error(
@@ -1612,10 +1625,10 @@ function hifibots_ed_create_cpt( $request ) {
     }
 
     if ( function_exists( 'acf_update_post_type' ) ) {
-        return hifibots_ed_create_cpt_via_acf( $cpt_slug, $label, $singular_label, $description );
+        return hifibots_ed_create_cpt_via_acf( $cpt_slug, $label, $singular_label, $description, $hierarchical );
     }
 
-    return hifibots_ed_create_cpt_native( $cpt_slug, $label, $singular_label, $description );
+    return hifibots_ed_create_cpt_native( $cpt_slug, $label, $singular_label, $description, $hierarchical );
 }
 
 /**
@@ -1685,7 +1698,15 @@ function hifibots_ed_cpt_labels( $label, $singular_label ) {
  * an 'acf-post-type' entry that ACF registers on every init and exposes in its
  * dashboard for the site owner to manage.
  */
-function hifibots_ed_create_cpt_via_acf( $cpt_slug, $label, $singular_label, $description ) {
+function hifibots_ed_create_cpt_via_acf( $cpt_slug, $label, $singular_label, $description, $hierarchical = false ) {
+    $hierarchical = (bool) $hierarchical;
+    // 'page-attributes' is what surfaces the Parent selector in the editor;
+    // without it a hierarchical type is only nestable via the API, not the UI.
+    $acf_supports = array( 'title', 'editor', 'thumbnail' );
+    if ( $hierarchical ) {
+        $acf_supports[] = 'page-attributes';
+    }
+
     // ACF-internal post type data structure (matches what the ACF -> Post Types
     // UI saves), so the CPT is a first-class, editable ACF post type.
     $acf_post_type = array(
@@ -1712,10 +1733,10 @@ function hifibots_ed_create_cpt_via_acf( $cpt_slug, $label, $singular_label, $de
         'has_archive_slug' => '',
         'exclude_from_search' => 0,
         'capability_type' => 'post',
-        'hierarchical' => 0,
+        'hierarchical' => $hierarchical ? 1 : 0,
         'can_export' => 1,
         'delete_with_user' => 0,
-        'supports' => array( 'title', 'editor', 'thumbnail' ),
+        'supports' => $acf_supports,
         'taxonomies' => array(),
         'rewrite' => 1,
         'rewrite_slug' => $cpt_slug,
@@ -1757,7 +1778,7 @@ function hifibots_ed_create_cpt_via_acf( $cpt_slug, $label, $singular_label, $de
  * Persists the definition in the plugin's own (prefixed) option and registers
  * it natively so the post type survives future requests.
  */
-function hifibots_ed_create_cpt_native( $cpt_slug, $label, $singular_label, $description ) {
+function hifibots_ed_create_cpt_native( $cpt_slug, $label, $singular_label, $description, $hierarchical = false ) {
     $stored = get_option( 'hifibots_ed_cpts', array() );
     if ( ! is_array( $stored ) ) {
         $stored = array();
@@ -1766,6 +1787,7 @@ function hifibots_ed_create_cpt_native( $cpt_slug, $label, $singular_label, $des
         'label' => $label,
         'singular_label' => $singular_label,
         'description' => $description,
+        'hierarchical' => (bool) $hierarchical,
     );
     update_option( 'hifibots_ed_cpts', $stored, false );
 
@@ -1787,18 +1809,29 @@ function hifibots_ed_create_cpt_native( $cpt_slug, $label, $singular_label, $des
 function hifibots_ed_register_stored_cpt( $cpt_slug, $data ) {
     $label = isset( $data['label'] ) ? $data['label'] : $cpt_slug;
     $singular_label = isset( $data['singular_label'] ) ? $data['singular_label'] : $label;
+    $hierarchical = ! empty( $data['hierarchical'] );
+
+    // 'page-attributes' is what exposes the Parent selector in the editor, and
+    // WordPress only honours post_parent on a hierarchical type — both are
+    // required for a nested knowledge base to keep its tree.
+    $supports = array( 'title', 'editor', 'thumbnail' );
+    if ( $hierarchical ) {
+        $supports[] = 'page-attributes';
+    }
+
     register_post_type( $cpt_slug, array(
         'labels' => hifibots_ed_cpt_labels( $label, $singular_label ),
         'description' => isset( $data['description'] ) ? $data['description'] : '',
         'public' => true,
+        'hierarchical' => $hierarchical,
         'show_ui' => true,
         'show_in_menu' => true,
         'show_in_nav_menus' => true,
         'show_in_rest' => true,
         'rest_base' => $cpt_slug,
         'has_archive' => true,
-        'supports' => array( 'title', 'editor', 'thumbnail' ),
-        'rewrite' => array( 'slug' => $cpt_slug ),
+        'supports' => $supports,
+        'rewrite' => array( 'slug' => $cpt_slug, 'hierarchical' => $hierarchical ),
     ) );
 }
 

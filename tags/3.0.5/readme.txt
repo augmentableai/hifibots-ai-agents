@@ -24,6 +24,10 @@ From Augmentable LLC:
 
 This plugin requires a HiFi-WP account and a user-level API key from the HiFi-WP dashboard at [wp.hifibots.com/downloads](https://wp.hifibots.com/downloads).
 
+= Independent third-party plugin =
+
+HiFiBots AI Agents is an independent plugin published by Augmentable LLC. It is **not affiliated with, endorsed by, sponsored by, or officially connected to** the WordPress Foundation, WordPress.org, WordPress.com, or Automattic Inc. WordPress&reg; and the WordPress logo are registered trademarks of the WordPress Foundation. See **Trademarks** below.
+
 == Installation ==
 
 1. Upload the plugin folder to `/wp-content/plugins/`.
@@ -66,6 +70,22 @@ This plugin stores your HiFi-WP API key and Site ID in the WordPress options tab
 
 For full details on how Augmentable LLC handles personal data, see the [HiFi-WP privacy policy](https://wp.hifibots.com/privacy).
 
+== Trademarks ==
+
+**HiFiBots AI Agents is an independent third-party plugin from Augmentable LLC. It is not affiliated with, endorsed by, sponsored by, or in any way officially connected to the WordPress Foundation, WordPress.org, WordPress.com, Automattic Inc., or the WordPress open-source project.**
+
+* WordPress&reg; and the WordPress logo are registered trademarks of the [WordPress Foundation](https://wordpressfoundation.org/trademark-policy/).
+* WooCommerce&reg;, Jetpack&reg;, and WordPress.com&reg; are trademarks of Automattic Inc.
+* Advanced Custom Fields&reg; (ACF), Pretty Links, and ThirstyAffiliates are trademarks of their respective owners; this plugin interoperates with them but is not affiliated with them.
+* Google Chrome and Chrome Web Store are trademarks of Google LLC.
+* HiFiBots, HiFi-WP, and Augmentable are trademarks of Augmentable LLC.
+
+Any use of these names on this page is **nominative and descriptive only** — to state what this plugin works with. It does not imply affiliation, sponsorship, certification, or endorsement.
+
+Augmentable LLC does not develop, distribute, maintain, or control WordPress core. You obtain WordPress itself from WordPress.org, your host, or another vendor, and support for WordPress core remains between you and that vendor. This plugin is a third-party tool that augments a WordPress installation you own and control.
+
+Full statement: [Trademarks and Non-Affiliation](https://wp.hifibots.com/terms#trademarks).
+
 == Screenshots ==
 
 1. Connection settings — enter your HiFi-WP API key and Site ID; connection status appears automatically after Save
@@ -77,6 +97,10 @@ For full details on how Augmentable LLC handles personal data, see the [HiFi-WP 
 (Screenshot PNG files are uploaded to the plugin SVN `assets/` folder after WordPress.org approval — see `assets/screenshots/` in the source package for working copies.)
 
 == Frequently Asked Questions ==
+
+= Is this an official WordPress plugin? =
+
+No. It is an independent third-party plugin published by Augmentable LLC, hosted in the WordPress.org Plugin Directory like any other community plugin. It is not affiliated with, endorsed by, or sponsored by the WordPress Foundation, WordPress.org, or Automattic Inc. WordPress&reg; is a registered trademark of the WordPress Foundation — see **Trademarks**.
 
 = Do I need to click Test Connection? =
 

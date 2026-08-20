@@ -272,6 +272,13 @@
 
 	function fetchLaunchUrl() {
 		var body = 'action=hifibots_sc2_get_token&mode=floating';
+		// Nonce proves the caller loaded a real page here. Without it the server
+		// still answers, but on a much tighter per-IP budget.
+		var nonce = ( window.hifibotsSC2Floating && window.hifibotsSC2Floating.nonce ) ||
+			( window.hifibotsSC2 && window.hifibotsSC2.nonce );
+		if ( nonce ) {
+			body += '&nonce=' + encodeURIComponent( nonce );
+		}
 		return fetch( window.hifibotsSC2.ajaxUrl, {
 			method:  'POST',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

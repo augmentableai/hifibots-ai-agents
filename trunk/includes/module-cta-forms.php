@@ -72,6 +72,35 @@ add_action( 'rest_api_init', 'hifibots_v3_cta_form_register_route' );
  * site API key. Returns a small JSON payload the front-end handler reads.
  */
 function hifibots_v3_cta_form_submit( WP_REST_Request $request ) {
+	// The front-end has always SENT an X-WP-Nonce (see assets/js/cta-form.js),
+	// but nothing here ever verified it — issued-never-checked, which is the same
+	// as no nonce at all. This route stays public (anonymous visitors submit CTA
+	// forms), so the nonce is not sufficient on its own; it is paired with a
+	// per-IP throttle, and both are enforced here.
+	//
+	// A stale/absent nonce is throttled harder rather than rejected outright:
+	// page caching routinely serves an anonymous visitor a nonce from an earlier
+	// tick, and rejecting those would silently break real lead capture.
+	$nonce    = (string) $request->get_header( 'X-WP-Nonce' );
+	$nonce_ok = $nonce && wp_verify_nonce( $nonce, 'wp_rest' );
+
+	$ip = isset( $_SERVER['REMOTE_ADDR'] )
+		? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) )
+		: 'unknown';
+	$key    = 'hifibots_cta_' . md5( $ip );
+	$limit  = (int) apply_filters( 'hifibots_cta_rate_limit', $nonce_ok ? 15 : 3 );
+	$window = (int) apply_filters( 'hifibots_cta_rate_window', 600 );
+
+	$count = (int) get_transient( $key );
+	if ( $count >= $limit ) {
+		return new WP_Error(
+			'hifibots_cta_rate_limited',
+			__( 'Too many submissions. Please wait a moment and try again.', 'hifibots-ai-agents' ),
+			array( 'status' => 429 )
+		);
+	}
+	set_transient( $key, $count + 1, $window );
+
 	$options = hifibots_v3_get_options();
 	$api_key = isset( $options['api_key'] ) ? trim( (string) $options['api_key'] ) : '';
 	$site_id = isset( $options['site_id'] ) ? trim( (string) $options['site_id'] ) : '';

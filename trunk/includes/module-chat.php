@@ -36,6 +36,25 @@ if ( ! defined( 'HIFIBOTS_SC2_ACCOUNT_ID' ) ) {
     define( 'HIFIBOTS_SC2_ACCOUNT_ID', 'hifibots-ai-agents' );
 }
 
+// Abuse guard for the anonymous launch-token mint (see
+// hifibots_sc2_guard_token_request). Every mint spends the site owner's backend
+// API quota, so the endpoint is throttled per IP. Requests carrying a valid
+// nonce (i.e. that actually loaded a page on this site) get the normal budget;
+// requests without one get a much smaller budget rather than a hard 403, so
+// visitors on cached pages with a stale nonce still work.
+if ( ! defined( 'HIFIBOTS_SC2_TOKEN_NONCE' ) ) {
+    define( 'HIFIBOTS_SC2_TOKEN_NONCE', 'hifibots_sc2_token' );
+}
+if ( ! defined( 'HIFIBOTS_SC2_TOKEN_RATE_LIMIT' ) ) {
+    define( 'HIFIBOTS_SC2_TOKEN_RATE_LIMIT', 30 );
+}
+if ( ! defined( 'HIFIBOTS_SC2_TOKEN_RATE_LIMIT_NO_NONCE' ) ) {
+    define( 'HIFIBOTS_SC2_TOKEN_RATE_LIMIT_NO_NONCE', 5 );
+}
+if ( ! defined( 'HIFIBOTS_SC2_TOKEN_RATE_WINDOW' ) ) {
+    define( 'HIFIBOTS_SC2_TOKEN_RATE_WINDOW', 600 ); // 10 minutes
+}
+
 // ---------------------------------------------------------------------------
 // Conflict protection
 // ---------------------------------------------------------------------------
@@ -367,6 +386,7 @@ function hifibots_sc2_enqueue_scripts() {
     );
     wp_localize_script( 'hifibots-sc2-launcher', 'hifibotsSC2', array(
         'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
+        'nonce'     => wp_create_nonce( HIFIBOTS_SC2_TOKEN_NONCE ),
         'errorText' => __( 'Could not launch chat. Please try again.', 'hifibots-ai-agents' ),
     ) );
 
@@ -402,6 +422,7 @@ function hifibots_sc2_enqueue_scripts() {
  */
 function hifibots_sc2_floating_config() {
     return array(
+        'nonce'            => wp_create_nonce( HIFIBOTS_SC2_TOKEN_NONCE ),
         'position'         => hifibots_sc2_get_option( 'floating_position', 'bottom-right' ),
         'accent'           => hifibots_sc2_get_option( 'floating_accent',   '#0073aa' ),
         'title'            => hifibots_sc2_get_option( 'floating_title',    'Chat with us' ),
@@ -424,9 +445,64 @@ function hifibots_sc2_floating_config() {
  * Open to all visitors — the API key stays server-side; the browser only receives
  * a one-time redirect URL to the hosted AI agent (serviceware, Guideline 6).
  */
+/**
+ * Abuse guard for the anonymous token mint.
+ *
+ * This endpoint is `nopriv` by necessity — anonymous visitors are the whole
+ * point of the chat widget — and every call spends the SITE OWNER's backend API
+ * key quota. It previously had no nonce, no throttle and no captcha, so a bot
+ * could loop it and burn the owner's quota for free.
+ *
+ * Two cheap layers, no external dependency:
+ *   1. a nonce, so the caller must have loaded a real page from this site
+ *      (stops naive off-site scripted loops; a scraper can still harvest one);
+ *   2. a per-IP transient counter, which is what actually bounds the damage.
+ *
+ * Deliberately NOT a hard block on nonce failure alone — WP nonces are tied to
+ * the 12/24h tick and to the user session, so a cached page served to an
+ * anonymous visitor can legitimately carry a stale nonce. A bad nonce therefore
+ * falls back to the stricter rate limit rather than a 403, which keeps real
+ * visitors on cached pages working while still bounding abuse.
+ *
+ * @return true|WP_Error
+ */
+function hifibots_sc2_guard_token_request() {
+    $nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
+    $nonce_ok = $nonce && wp_verify_nonce( $nonce, HIFIBOTS_SC2_TOKEN_NONCE );
+
+    $ip = isset( $_SERVER['REMOTE_ADDR'] )
+        ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) )
+        : 'unknown';
+    $key = 'hifibots_tok_' . md5( $ip );
+
+    $limit  = (int) apply_filters(
+        'hifibots_token_rate_limit',
+        $nonce_ok ? HIFIBOTS_SC2_TOKEN_RATE_LIMIT : HIFIBOTS_SC2_TOKEN_RATE_LIMIT_NO_NONCE
+    );
+    $window = (int) apply_filters( 'hifibots_token_rate_window', HIFIBOTS_SC2_TOKEN_RATE_WINDOW );
+
+    $count = (int) get_transient( $key );
+    if ( $count >= $limit ) {
+        return new WP_Error(
+            'rate_limited',
+            __( 'Too many chat requests. Please wait a moment and try again.', 'hifibots-ai-agents' )
+        );
+    }
+    // Re-set the whole transient (WP has no atomic increment); the window is a
+    // sliding-ish reset, which is fine for abuse bounding.
+    set_transient( $key, $count + 1, $window );
+
+    return true;
+}
+
 function hifibots_sc2_ajax_get_token() {
-    // No nonce required — backend X-HifiBots-Key is the real auth. Open to all visitors.
-    // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended
+    $guard = hifibots_sc2_guard_token_request();
+    if ( is_wp_error( $guard ) ) {
+        wp_send_json_error( array( 'message' => $guard->get_error_message() ), 429 );
+        return;
+    }
+
+    // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- verified in hifibots_sc2_guard_token_request()
     $mode = isset( $_POST['mode'] ) ? sanitize_text_field( wp_unslash( $_POST['mode'] ) ) : 'app';
     $redirect_target = hifibots_sc2_get_option( 'chat_url', '' );
     $api_key         = hifibots_sc2_get_option( 'api_key', '' );
