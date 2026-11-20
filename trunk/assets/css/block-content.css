@@ -36,3 +36,21 @@
 	padding-top: 0;
 	padding-bottom: 0;
 }
+
+/*
+ * Social embeds (tweets, Reddit threads, videos) published by the HTML->blocks
+ * converter are center-aligned core/embed blocks. The `aligncenter` class alone
+ * does not center a tweet: Twitter's widgets.js replaces the blockquote with a
+ * fixed-width (550px) container carrying `flex-grow: 1`, so it hugs the left
+ * edge in a full-width figure. A flex column on the wrapper with grow reset on
+ * its children centers every provider (verified 2026-09-18 on GeneratePress).
+ */
+.wp-block-embed.aligncenter > .wp-block-embed__wrapper {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+.wp-block-embed.aligncenter > .wp-block-embed__wrapper > * {
+	flex-grow: 0 !important;
+	max-width: 100%;
+}

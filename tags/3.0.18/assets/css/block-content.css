@@ -1,0 +1,56 @@
+/**
+ * Spacing normalization for HiFi-published Gutenberg posts.
+ *
+ * The HTML->blocks converter wraps each <h2> section in a core/group so
+ * Riverstep can select a whole section at once. WordPress renders those groups
+ * with a .wp-block-group__inner-container child. Some themes / page builders
+ * (e.g. GeneratePress Elements) style that inner container with large section
+ * padding meant for full-width landing sections — e.g. 80px top / 120px bottom.
+ * Stacked across every H2 section that produces huge gaps between sections for
+ * public visitors. Logged-in editors re-render groups without the inner wrapper,
+ * so the bug only shows when logged out.
+ *
+ * SAFETY / UNIVERSALITY:
+ *   - Primary rule is scoped to our OWN section wrapper (.hifi-section), which
+ *     the converter stamps. It can never touch a group an editor builds by hand
+ *     (e.g. a colored callout with intentional padding), and it is theme-
+ *     agnostic — no dependency on theme-specific body/main classes.
+ *   - On a vanilla site with no group padding configured, these resets are a
+ *     no-op, so shipping it everywhere is harmless.
+ *   - The legacy rule only neutralizes vertical padding on plain, unstyled
+ *     groups (no background / no inline style) for posts published before the
+ *     .hifi-section marker existed. Styled callouts are excluded.
+ */
+
+/* Auto-generated <h2> section wrappers (current + future posts). */
+.wp-block-group.hifi-section > .wp-block-group__inner-container {
+	padding: 0;
+	margin-left: 0;
+	margin-right: 0;
+	max-width: none;
+}
+
+/* Legacy posts (published before .hifi-section): only collapse the vertical
+   gap, and only on groups carrying no intentional styling. */
+.entry-content .wp-block-group:not(.hifi-section):not(.has-background):not([style]) > .wp-block-group__inner-container {
+	padding-top: 0;
+	padding-bottom: 0;
+}
+
+/*
+ * Social embeds (tweets, Reddit threads, videos) published by the HTML->blocks
+ * converter are center-aligned core/embed blocks. The `aligncenter` class alone
+ * does not center a tweet: Twitter's widgets.js replaces the blockquote with a
+ * fixed-width (550px) container carrying `flex-grow: 1`, so it hugs the left
+ * edge in a full-width figure. A flex column on the wrapper with grow reset on
+ * its children centers every provider (verified 2026-09-18 on GeneratePress).
+ */
+.wp-block-embed.aligncenter > .wp-block-embed__wrapper {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+.wp-block-embed.aligncenter > .wp-block-embed__wrapper > * {
+	flex-grow: 0 !important;
+	max-width: 100%;
+}

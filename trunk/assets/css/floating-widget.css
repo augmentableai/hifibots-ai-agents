@@ -1,6 +1,16 @@
-/* HiFi-WP Chat SSO — floating widget styles (v3.0.1)
+/* HiFi-WP Chat SSO — floating widget styles (v3.1.0)
  * Scoped to #hifi-floating-root so it never bleeds into the host theme.
  * Uses a single --hifi-accent custom property set inline by the JS launcher.
+ *
+ * Placements (the chat-widget format decides; the loader and the iframe agree):
+ *   popover  bubble + corner panel (default; user-resizable)
+ *   sheet    full-height panel docked to one edge (.is-sheet, .is-side-left)
+ *   center   centered panel over a dimmed page (.is-center + .hifi-floating-scrim)
+ *   inline   iframe inside a page container (.hifi-inline-root; universal embed)
+ * Phones (<=480px): every overlay placement is full screen.
+ *
+ * KEEP IN SYNC with frontend/netlify-hifibots/static/widget.js, which inlines
+ * this exact stylesheet as a string (universal embed, no separate CSS file).
  */
 
 #hifi-floating-root {
@@ -48,7 +58,7 @@
 	color: #fff;
 	cursor: pointer;
 	box-shadow: var(--hifi-shadow);
-	transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+	transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 	position: relative;
 }
 
@@ -99,6 +109,56 @@
 	border-radius: 999px;
 	background: #ef4444;
 	box-shadow: 0 0 0 2px #fff;
+}
+
+/* Labelled pill launcher (format option launcher_label). Collapses back to the
+   round button while the panel is open. */
+.hifi-floating-label {
+	display: none;
+}
+
+.hifi-floating-bubble.is-pill {
+	width: auto;
+	min-width: 56px;
+	padding: 0 20px 0 16px;
+	gap: 8px;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.hifi-floating-bubble.is-pill .hifi-floating-label {
+	display: inline-block;
+	max-width: 220px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.hifi-floating-bubble.is-pill .hifi-floating-dot {
+	top: -2px;
+	right: -2px;
+}
+
+.hifi-floating-bubble.is-pill.is-active {
+	width: 56px;
+	padding: 0;
+	gap: 0;
+}
+
+.hifi-floating-bubble.is-pill.is-active .hifi-floating-label {
+	display: none;
+}
+
+.hifi-floating-bubble.is-pill.is-active .hifi-floating-dot {
+	top: 8px;
+	right: 8px;
+}
+
+.hifi-floating-bubble.is-pill.is-loading::after {
+	inset: auto 6px auto auto;
+	width: 18px;
+	height: 18px;
 }
 
 /* ── Greeting bubble ──────────────────────────────────────────────────────── */
@@ -156,7 +216,18 @@
 	color: var(--hifi-text);
 }
 
-/* ── Chat panel ───────────────────────────────────────────────────────────── */
+/* Sheet and center placements cover the corner: the launcher steps aside while
+   they are open (closing comes from the panel's own close button / the scrim). */
+#hifi-floating-root.hifi-is-open[data-placement="sheet"] .hifi-floating-bubble,
+#hifi-floating-root.hifi-is-open[data-placement="center"] .hifi-floating-bubble,
+#hifi-floating-root.hifi-is-open[data-placement="sheet"] .hifi-floating-greeting,
+#hifi-floating-root.hifi-is-open[data-placement="center"] .hifi-floating-greeting {
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+/* ── Chat panel (popover placement) ───────────────────────────────────────── */
 
 .hifi-floating-panel {
 	position: fixed;
@@ -188,6 +259,73 @@
 	opacity: 1;
 	transform: translateY(0) scale(1);
 	pointer-events: auto;
+}
+
+/* ── Sheet placement: full-height panel docked to one edge ───────────────── */
+/* The page is not pushed; width comes inline from sheet_width (320–600). */
+
+#hifi-floating-root .hifi-floating-panel.is-sheet {
+	top: 0;
+	bottom: 0;
+	right: 0;
+	left: auto;
+	width: 420px;
+	height: auto;
+	max-height: none;
+	border-radius: 0;
+	border: 0;
+	border-left: 1px solid var(--hifi-border);
+	box-shadow: -14px 0 36px rgba(15, 23, 42, 0.16);
+	transform: translateX(24px);
+	transform-origin: center right;
+}
+
+#hifi-floating-root .hifi-floating-panel.is-sheet.is-side-left {
+	right: auto;
+	left: 0;
+	border-left: 0;
+	border-right: 1px solid var(--hifi-border);
+	box-shadow: 14px 0 36px rgba(15, 23, 42, 0.16);
+	transform: translateX(-24px);
+	transform-origin: center left;
+}
+
+#hifi-floating-root .hifi-floating-panel.is-sheet.is-open {
+	transform: none;
+}
+
+/* ── Center placement: roomy panel over a dimmed page ────────────────────── */
+
+#hifi-floating-root .hifi-floating-panel.is-center {
+	top: 50%;
+	left: 50%;
+	right: auto;
+	bottom: auto;
+	width: min(760px, calc(100vw - 32px));
+	height: min(85vh, 720px);
+	max-height: none;
+	border-radius: 18px;
+	box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+	transform: translate(-50%, -48%) scale(0.98);
+	transform-origin: center;
+}
+
+#hifi-floating-root .hifi-floating-panel.is-center.is-open {
+	transform: translate(-50%, -50%) scale(1);
+}
+
+.hifi-floating-scrim {
+	position: fixed;
+	inset: 0;
+	background: rgba(15, 23, 42, 0.45);
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.hifi-floating-scrim.is-open {
+	opacity: 1;
+	visibility: visible;
 }
 
 .hifi-floating-panel-header {
@@ -241,6 +379,65 @@
 	background: var(--hifi-bg);
 }
 
+/* ── Inline placement (universal embed data-mode="inline") ───────────────── */
+
+.hifi-inline-root {
+	--hifi-accent: #0073aa;
+	--hifi-accent-dark: color-mix(in srgb, var(--hifi-accent) 80%, #000);
+	--hifi-bg: #ffffff;
+	--hifi-text: #1f2937;
+	--hifi-muted: #6b7280;
+	--hifi-border: #e5e7eb;
+
+	display: block;
+	position: relative;
+	width: 100%;
+	max-width: 100%;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.4;
+	color: var(--hifi-text);
+}
+
+.hifi-inline-root *,
+.hifi-inline-root *::before,
+.hifi-inline-root *::after {
+	box-sizing: border-box;
+}
+
+.hifi-inline-iframe {
+	display: block;
+	width: 100%;
+	height: 160px;
+	border: 0;
+	background: transparent;
+	color-scheme: normal;
+	transition: height 0.15s ease;
+}
+
+.hifi-inline-loading {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 120px;
+}
+
+.hifi-inline-loading::after {
+	content: "";
+	width: 22px;
+	height: 22px;
+	border-radius: 999px;
+	border: 3px solid var(--hifi-border);
+	border-top-color: var(--hifi-accent);
+	animation: hifi-spin 0.8s linear infinite;
+}
+
+.hifi-inline-root .hifi-floating-error {
+	background: var(--hifi-bg);
+	border: 1px solid var(--hifi-border);
+	border-radius: 14px;
+}
+
 /* ── Error state ──────────────────────────────────────────────────────────── */
 
 .hifi-floating-error {
@@ -269,7 +466,7 @@
 	background: var(--hifi-accent-dark);
 }
 
-/* ── Mobile: panel goes fullscreen ───────────────────────────────────────── */
+/* ── Mobile: every overlay placement goes full screen ────────────────────── */
 
 @media (max-width: 480px) {
 	#hifi-floating-root {
@@ -281,18 +478,33 @@
 		left: 14px;
 	}
 
-	.hifi-floating-panel {
+	/* The launcher writes px sizes inline (popover resize, sheet width), and an
+	   inline style beats a media query unless the query says !important. */
+	#hifi-floating-root .hifi-floating-panel,
+	#hifi-floating-root .hifi-floating-panel.is-sheet,
+	#hifi-floating-root .hifi-floating-panel.is-sheet.is-side-left,
+	#hifi-floating-root .hifi-floating-panel.is-center {
 		inset: 0 !important;
-		width: 100vw;
-		width: 100dvw;
+		width: 100vw !important;
+		width: 100dvw !important;
 		/* dvh follows the visible viewport, so the chat input stays reachable
 		   when the on-screen keyboard opens (100vh leaves it hidden below). */
-		height: 100vh;
-		height: 100dvh;
-		max-height: 100vh;
-		max-height: 100dvh;
+		height: 100vh !important;
+		height: 100dvh !important;
+		max-height: 100vh !important;
+		max-height: 100dvh !important;
+		border: 0;
 		border-radius: 0;
-		bottom: 0;
-		right: 0;
+		transform: translateY(12px);
+	}
+
+	#hifi-floating-root .hifi-floating-panel.is-open,
+	#hifi-floating-root .hifi-floating-panel.is-sheet.is-open,
+	#hifi-floating-root .hifi-floating-panel.is-center.is-open {
+		transform: none;
+	}
+
+	.hifi-floating-scrim {
+		display: none;
 	}
 }

@@ -3,7 +3,7 @@
  * Plugin Name:       HiFiBots AI Agents
  * Plugin URI:        https://wp.hifibots.com/downloads
  * Description:       AI agents for your site - publish content, edit pages in place, and add a chatbot trained on your own content. Requires a HiFiBots account at wp.hifibots.com.
- * Version:           3.0.17
+ * Version:           3.0.18
  * Requires at least: 6.2
  * Tested up to:      7.0
  * Requires PHP:      7.4
@@ -37,7 +37,7 @@ if ( ! defined( 'WPINC' ) ) {
     die;
 }
 
-define( 'HIFIBOTS_V3_VERSION', '3.0.17' );
+define( 'HIFIBOTS_V3_VERSION', '3.0.18' );
 define( 'HIFIBOTS_V3_OPTION_KEY', 'hifibots_v3_options' );
 define( 'HIFIBOTS_V3_ACCOUNT_ID', 'hifi-wp' );
 // Production defaults. Override in wp-config.php for local/dev testing, e.g.:

@@ -4,7 +4,7 @@ Tags: ai, ai content generator, chatbot, ai assistant, acf
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 3.0.17
+Stable tag: 3.0.18
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -198,6 +198,13 @@ No, not unless you ask it to. Outbound click analytics is opt-in and OFF by defa
 Yes — [Research Clips by HiFi-WP](https://chromewebstore.google.com/detail/research-clips-by-hifi-wp/hmjodffeimojpececdicinlooldjhnij) clips web pages, PDFs, and screenshots into collections that feed your publishing pipelines.
 
 == Changelog ==
+
+= 3.0.18 =
+
+* Chat widget formats: the floating chat now follows the format chosen for the site in your HiFiBots dashboard (Chat widget tab) — corner chat, docked side panel, centered spotlight, help-center home, cited answers and more — with no change to the site itself. The format is remembered between visits so the panel opens in the right place straight away.
+* Optional labelled launcher: a format can turn the round chat button into a pill with your own short label.
+* Stability: the greeting bubble and panel no longer error when the page removes them mid-animation.
+* Published social embeds (tweets, Reddit threads, videos) set to center alignment are now actually centered; Twitter's widget used to hug the left edge.
 
 = 3.0.17 =
 
